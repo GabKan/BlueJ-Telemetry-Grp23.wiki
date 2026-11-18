@@ -1,5 +1,7 @@
 ## Reporting and Analytics Section
 
+Keshav Maharaj (816044435)
+
 Summary:
 This part of the plugin turns the telemetry events collected during a BlueJ session into a two paged  PDF report.
 
