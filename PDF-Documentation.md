@@ -4,7 +4,7 @@ Keshav Maharaj (816044435)
 
 ### Summary
 
-This part of the plugin turns the telemetry events collected during a BlueJ session into a two page PDF report.
+This part of the plugin turns the telemetry events collected during a BlueJ session into a PDF report.
 
 ---
 
@@ -22,33 +22,16 @@ This part of the plugin turns the telemetry events collected during a BlueJ sess
 
 ### Code Snippets
 
-**Snippet 1: ReportDataBuilder**
+**Snippet 1:**
 
-<img width="600" height="400" alt="image" src="https://github.com/user-attachments/assets/4ded587f-5782-4d53-a745-ca06e6bc6eb1" />
+<img width="600" height="" alt="image" src="https://github.com/user-attachments/assets/e8852ccc-5418-4758-8d26-afd6bb624985" />
 
-1. The builder uses the EventSource interface instead of a concrete class so it works with any source.
-2. The five aggregators are created here which are the hidden subsystems.
-3. Each aggregator is asked one question and returns one answer.
-4. The active and idle totals come back in one map.
-5. All data is merged into one ReportData object.
+1. The builder takes the EventSource interface, so it works with any source. 
+2. The five aggregators are created inside the builder so the caller never sees them
+3. Each aggregator is asked one question and return one answer.
+5. All data is merged into on ReportData object so the caller makes one call and gets one result.
 
-**Snippet 2: CompileSuccessAggregator**
-
-<img width="600" height="400" alt="image" src="https://github.com/user-attachments/assets/2fd5bdf8-85cd-49c6-aacc-3147a069944a" />
-
-1. If there were no compiles, the method returns zero straight away.
-2. The pass rate is the calculation of how many compiles passed out of the total.
-3. countTotal counts every finished compile event, whether it passed or failed.
-4. countPassed counts only the finished compiles that passed.
-5. isSuccessful reads the success value from one compile event's data, keeping that detail in one place.
-
-**Snippet 3: EditorActivity**
-
-<img width="600" height="400" alt="image" src="https://github.com/user-attachments/assets/3cc4a8d5-f237-4768-bb8f-2ec30e29ef5a" />
-
-1. The nested maps are read one level at a time for each part of the telemetry data.
-2. A flag is used so other classes can see whether any data was recorded.
-3. Each total is read once so the rest of the report doesn't have to read it again.
+This shows the Facade: one call hides the whole subsystem
 
 ### Class Diagram
 
@@ -97,13 +80,15 @@ This part of the plugin turns the telemetry events collected during a BlueJ sess
 
 ### Code Snippets
 
-**Snippet 1: ChartRenderer**
+**Snippet 2:**
 
-<img width="600" height="400" alt="image" src="https://github.com/user-attachments/assets/16e29dba-83df-4a90-981b-967cda6cd418" />
+<img width="600" height="400" alt="image" src="https://github.com/user-attachments/assets/abccc041-bba8-4d96-a20c-ea671b161771" />
 
 1. The interface says what every chart must do and not how, which makes the charts interchangeable.
 2. Charts only receive finished report data.
 3. The caller decides where the image is saved.
+
+This shows Strategy: one method, three interchangeable charts.
 
 
 ### Class Diagram
@@ -134,6 +119,18 @@ This part of the plugin turns the telemetry events collected during a BlueJ sess
 - It is safe inside BlueJ because exportQuietly logs a failure and never lets it reach the editor.
 - It supports the Single Responsibility principle (table text, charts and layout are separate classes) and the Dependency Inversion principle (it uses the `EventSource` and `ChartRenderer` abstractions).
 
+**Snippet 3:**
+
+<img width="600" height="400" alt="image" src="https://github.com/user-attachments/assets/f5777068-4a88-4f3f-9ea3-c512da5b32a5" />
+
+1. export is the single call the plugin makes to get a PDF.
+2. It builds the report data through ReportDataBuilder, then hands it to generate
+3. generate writes pages
+3. The file is always closed
+
+This shows the Facade: one call hides the data, charts, tables and PDF library 
+
+
 ### Class Diagram
 
 <img width="1100" height="700" alt="image" src="https://github.com/user-attachments/assets/e7420bc8-8683-46da-8653-251cb7c67875" />
@@ -146,7 +143,7 @@ This part of the plugin turns the telemetry events collected during a BlueJ sess
 | SummaryTableBuilder.java | build(): creates the text for the compile summary table, showing the total, passed and failed compiles and the success rate. |
 | TopErrorsTableBuilder.java | build(): creates the text for the five most frequent errors by repeatedly picking the highest count not yet used. If there were no errors it adds a row saying so. |
 | EditorActivityTableBuilder.java | build(): creates the text for the editor activity table with time and characters for typing, deleting, pasting, active time, idle time with the longest pause and the edits with typing speed. If nothing was recorded it says so.<br>timeText(): shows durations under a minute in seconds and longer ones in minutes and seconds. |
-| ClassTimelineSection.java | build(): creates the class timeline text, shows the first 12 lines followed by how many more events there were, and shows a message if no classes were created, modified or deleted. |
+| ClassTimelineSection.java | build(): creates the class timeline text and shows a message if no classes were created, modified or deleted. |
 
 ### Test Breakdown
 
