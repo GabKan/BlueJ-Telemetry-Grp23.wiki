@@ -16,6 +16,109 @@ The adapter isolates the rest of the telemetry pipeline from BlueJ's callback in
 
 <img width="1367" height="823" alt="image" src="https://github.com/user-attachments/assets/62cf444d-3dc4-440a-bc6c-794b147f6956" />
 
+## Code examples
+
+### 1. Translate a BlueJ compile callback
+
+`compileStarted` extracts the source filenames from BlueJ's callback, derives
+class names, and forwards normalized data to the compile and interaction
+listeners. It records a start event for each source file in the callback.
+
+```java
+public void compileStarted(CompileEvent event) {
+    errors.clear();
+    compilingClassNames.clear();
+    compileInProgress = true;
+    long timestampMs = System.currentTimeMillis();
+    File[] files = event.getFiles();
+    rememberProjectDirectory(files);
+
+    if (files == null || files.length == 0) {
+        interactionListener.onCompileStarted(
+            new ArrayList<>(), timestampMs, timestampMs - sessionStartMs
+        );
+        recordCompileStart("unknown", timestampMs);
+        return;
+    }
+
+    for (File file : files) {
+        String className = getClassName(file);
+        if (!compilingClassNames.contains(className)) {
+            compilingClassNames.add(className);
+        }
+        recordCompileStart(className, timestampMs);
+    }
+    interactionListener.onCompileStarted(
+        new ArrayList<>(compilingClassNames), timestampMs, timestampMs - sessionStartMs
+    );
+}
+```
+
+The adapter supplies the callback timestamp and computes the session-relative
+offset. The listeners do not need to understand BlueJ's `CompileEvent` object.
+
+### 2. Finish a compile and infer class creation
+
+When BlueJ reports success or failure, the adapter records one completion for
+the active compile. On success, any compiled class name missing from the
+baseline is reported as a newly observed class.
+
+```java
+private void recordCompileFinish(boolean success) {
+    if (!compileInProgress)
+        return;
+
+    compileInProgress = false;
+    long timestampMs = System.currentTimeMillis();
+    compileListener.onCompileFinished(
+        success, errors, timestampMs, timestampMs - sessionStartMs
+    );
+    interactionListener.onCompileFinished(timestampMs);
+
+    if (success) {
+        for (String className : compilingClassNames) {
+            if (!knownClassNames.contains(className)) {
+                knownClassNames.add(className);
+                classListener.onClassCreated(
+                    className, timestampMs, timestampMs - sessionStartMs
+                );
+            }
+        }
+    }
+    compilingClassNames.clear();
+}
+```
+
+The `compileInProgress` check prevents a completion callback without a matching
+start from being counted. Creation is still an inference: it means the class
+was not in the baseline when its successful compile was observed.
+
+### 3. Build and store a telemetry event
+
+The compile listener turns normalized values into a telemetry event and sends
+it to the shared event sink.
+
+```java
+public void onCompileFinished(
+    boolean success,
+    List<Map<String, Object>> errors,
+    long timestampMs,
+    long sessionOffsetMs
+) {
+    Map<String, Object> data = new HashMap<>();
+    data.put("success", success);
+    data.put("errors", new ArrayList<>(errors));
+    eventSink.accept(
+        eventFactory.createCompileEvent(
+            EventType.COMPILE_FINISH, timestampMs, sessionOffsetMs, data
+        )
+    );
+}
+```
+
+The event factory creates the project's stable event format. The sink stores
+it without requiring the collector to call or depend on BlueJ.
+
 ## Class and function responsibilities
 
 ### `BlueJApiAdapter`
