@@ -1,4 +1,7 @@
-# Project Scope and Overview
+# Group 23 - Project Scope and Overview
+
+Keshav Maharaj - 816044435
+Gabriel Kanhai - 816044593
 
 ## Goal
 
