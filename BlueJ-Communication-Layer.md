@@ -1,5 +1,8 @@
 # BlueJ Callback Adapter and Telemetry Collection
 
+**Name:** GABRIEL KANHAI
+**Student ID:** 816044593
+
 ## Purpose
 
 The BlueJ communication layer turns callbacks from BlueJ's extension API into the project's own telemetry events. BlueJ supplies callback objects and BlueJ-specific data. The `BlueJApiAdapter` performs this translation and delegates the work to the collector listeners.
