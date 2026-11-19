@@ -6,6 +6,48 @@ The serialiser holds a list of SectionBuilder implementations, namely SessionJso
 
 <img width="1324" height="600" alt="image" src="https://github.com/user-attachments/assets/cd84bf88-0afc-4859-a371-367b0da55f5d" />
 
+**The builder interface:**
+
+```
+public interface SectionBuilder {
+
+    String sectionName();
+    Map<String, Object> build(EventSource source);
+}
+```
+
+
+**The director holds the order:**
+
+```
+private final List<SectionBuilder> sections = Arrays.asList(
+        new SessionJsonBuilder(),
+        new CompilationJsonBuilder(),
+        new ExecutionJsonBuilder(),
+        new CodeJsonBuilder(),
+        new EventsJsonBuilder());
+}
+```
+
+
+**The director assembles step by step:**
+
+```
+for (SectionBuilder section : sections) {
+    Map<String, Object> sectionData = section.build(source);
+    if ("events".equals(section.sectionName())) {
+        if (editorActivity != null) {
+            Map<String, Object> gui = new HashMap<>();
+            gui.put("editorActivity", editorActivity);
+            json.put("gui", gui);
+        }
+        json.put("events", sectionData.get("events"));
+    } else {
+        json.put(section.sectionName(), sectionData);
+    }
+}
+```
+
 ## **Class and Function Responsibilities**
 
 ### TelemetryJsonSerialiser
